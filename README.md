@@ -13,14 +13,16 @@ Shared Jetpack Compose Material 3 Expressive design system for N2K02 Android app
 - `theme`: reusable Android Compose UI library.
 
 ## Integration
-This is a source-first module, **not a published dependency** yet. During initial integration, include the library as a Gradle composite build or publish a versioned artifact to a private package registry. Do not point public repositories at unauthenticated private package URLs.
+Every merge to `main` publishes `dev.n2k02:theme:0.1.<run>` to the private GitHub Packages registry of this repository. Apps pin one exact version:
 
-Each consuming application must use a compatible Android Gradle Plugin, Kotlin/Compose compiler and Material 3 version. Align those versions before wiring this module into apps.
+```kotlin
+implementation("dev.n2k02:theme:<version>")
+```
 
-## Roadmap
-1. Establish tokens and composables; validate library build.
-2. Pilot in mRadio and BCam; test light/dark, font scale and loading states.
-3. Standardize updater, permission and settings screens in the remaining apps.
-4. Audit accessibility and release builds; review PRs individually.
+Reading the package needs a GitHub token with `read:packages`, in CI and on a developer machine. Keep that token out of the repository.
+
+Each consuming application must use a compatible Android Gradle Plugin, Kotlin/Compose compiler and Material 3 version.
+
+Wrap the app content in `N2K02Theme { }`. It follows the system light/dark setting and uses Material You colors on Android 12 and later, with the Material defaults on older versions. Use `N2K02Spacing` for gaps instead of new constants.
 
 No app update logic or sensitive signing keys belong in this repository.
