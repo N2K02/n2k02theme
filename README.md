@@ -25,4 +25,7 @@ Each consuming application must use a compatible Android Gradle Plugin, Kotlin/C
 
 Wrap the app content in `N2K02Theme { }`. It follows the system light/dark setting and uses Material You colors on Android 12 and later, with the Material defaults on older versions. Use `N2K02Spacing` for gaps instead of new constants.
 
+### Touch feedback
+`N2K02Theme` gives a light vibration on every tap: buttons, switches, chips, menu items and tappable rows, in dialogs and menus too. It follows the phone's own touch feedback setting and needs no permission. Wrap a control that already vibrates by itself in `N2K02TouchFeedback(enabled = false) { }`.
+
 No app update logic or sensitive signing keys belong in this repository.

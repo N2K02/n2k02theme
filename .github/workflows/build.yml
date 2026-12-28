@@ -22,6 +22,8 @@ jobs:
           gradle-version: '9.8.2'
       - name: Compile library
         run: gradle :theme:assembleDebug :theme:assembleRelease :theme:publishReleasePublicationToMavenLocal -PthemeVersion=0.1.0-ci --stacktrace
+      - name: Test touch feedback
+        run: gradle :theme:testDebugUnitTest --stacktrace
       - name: Verify staged Maven package
         run: |
           test -s "$HOME/.m2/repository/dev/n2k02/theme/0.1.0-ci/theme-0.1.0-ci.aar"
