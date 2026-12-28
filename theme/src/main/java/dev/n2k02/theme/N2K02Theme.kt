@@ -45,6 +45,6 @@ fun N2K02Theme(
             large = RoundedCornerShape(28.dp),
             extraLarge = RoundedCornerShape(32.dp),
         ),
-        content = content,
+        content = { N2K02TouchFeedback(content = content) },
     )
 }
