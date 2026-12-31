@@ -16,13 +16,13 @@ android {
     }
 }
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2026.11.01"))
-    implementation("androidx.compose.material3:material3:1.6.0-alpha01")
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
+    implementation("androidx.compose.material3:material3:1.6.0-alpha03")
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.compose.ui:ui")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")
-    testImplementation(platform("androidx.compose:compose-bom:2026.11.01"))
+    testImplementation(platform("androidx.compose:compose-bom:2026.12.00"))
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
@@ -48,4 +48,28 @@ afterEvaluate {
             }
         }
     }
+}
+
+// Expressive APIs are binary-sensitive. Verify both library variants without forcing
+// downstream consumers to our pin; the host APK must verify its own resolved graph.
+val verifyComposeMaterial3RuntimeAbi = tasks.register("verifyComposeMaterial3RuntimeAbi") {
+    group = "verification"
+    description = "Verify the tested Material3 ABI in compile and runtime classpaths."
+    doLast {
+        val expected = "1.6.0-alpha03"
+        listOf("debugCompileClasspath", "debugRuntimeClasspath",
+            "releaseCompileClasspath", "releaseRuntimeClasspath").forEach { name ->
+            val selected = configurations.getByName(name).incoming.resolutionResult.allComponents
+                .mapNotNull { it.moduleVersion }
+                .filter { it.group == "androidx.compose.material3" &&
+                    it.name in setOf("material3", "material3-android") }
+                .map { it.version }.distinct()
+            check(selected == listOf(expected)) {
+                "$name selected Material3 $selected; expected $expected. Update the pin and ABI checks together."
+            }
+        }
+    }
+}
+tasks.matching { it.name == "preBuild" || it.name == "check" }.configureEach {
+    dependsOn(verifyComposeMaterial3RuntimeAbi)
 }
