@@ -24,6 +24,13 @@ jobs:
         run: gradle :theme:assembleDebug :theme:assembleRelease :theme:publishReleasePublicationToMavenLocal -PthemeVersion=0.1.0-ci --stacktrace
       - name: Test touch feedback
         run: gradle :theme:testDebugUnitTest --stacktrace
+      - name: Upload rendered UI evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: theme-rendered-ui
+          path: theme/build/reports/ui-screenshots/
+          if-no-files-found: error
       - name: Verify staged Maven package
         run: |
           test -s "$HOME/.m2/repository/dev/n2k02/theme/0.1.0-ci/theme-0.1.0-ci.aar"
