@@ -95,3 +95,33 @@ dependencies {
 The separate smoke consumer introduces a synthetic transitive request for stable theme 0.1.21, verifies
 that the exact experimental module is selected, and compares the resolved AAR SHA256 with the tested staged bytes.
 Do not force unrelated modules or use an unverified experimental coordinate.
+
+
+### Consistent grouped Settings
+
+Keep each app's existing page header and scroll container. Groups do not change navigation, data,
+permissions, switch state or update behavior.
+
+```kotlin
+N2K02SettingsGroup("General") {
+    N2K02SettingsRow("Connection", Icons.Filled.Info,
+        subtitle = "Connection preferences", onClick = openConnection)
+    N2K02SettingsDivider()
+    N2K02SettingsToggleRow("Start automatically", autoStart, onAutoStartChange,
+        icon = Icons.Filled.Info, subtitle = "Keep the existing preference")
+}
+N2K02SettingsGroup("App") {
+    N2K02SettingsRow("Updates", Icons.Filled.Info,
+        subtitle = "Version and release channels", onClick = openUpdates,
+        trailing = { /* existing non-interactive update badge */ })
+}
+```
+
+Use a divider only between rows in a group. A row can be information-only (no `onClick`),
+disabled, or a navigation action. Toggle rows provide a single accessible full-row switch
+with no nested click target; custom badges remain non-interactive. Narrow/large-font rows
+put trailing controls below readable text. Keep the existing app-owned header and scroll.
+The shared dark colors remain exactly the LocalADB-style cool charcoal/slate palette;
+light/dynamic light and system bars continue to belong to the existing app theme and host.
+The signed smoke consumer verifies dark/light/large-font settings rendering, navigation
+and switch state, in addition to the previous dashboard gates.

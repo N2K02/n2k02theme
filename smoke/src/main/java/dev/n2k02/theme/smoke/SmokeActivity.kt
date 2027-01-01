@@ -1,6 +1,7 @@
 package dev.n2k02.theme.smoke
 
 import android.os.Bundle
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -24,10 +25,16 @@ class SmokeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val large = intent.getBooleanExtra("large", false)
+        val settings = intent.getBooleanExtra("settings", false)
+        val light = intent.getBooleanExtra("light", large)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = light
+            isAppearanceLightNavigationBars = light
+        }
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density,
                 if (large) 1.5f else 1f)) {
-                N2K02Theme(darkTheme = !large, dynamicColor = false) {
+                N2K02Theme(darkTheme = !light, dynamicColor = false) {
                     N2K02DashboardTheme {
                         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                             Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
@@ -36,6 +43,7 @@ class SmokeActivity : ComponentActivity() {
                                         .fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp),
                                     verticalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
+                                    if (settings) SettingsFixture() else {
                                     var enabled by remember { mutableStateOf(true) }
                                     var text by remember { mutableStateOf("sample query") }
                                     N2K02DashboardPanel(Modifier.fillMaxWidth()) {
@@ -58,12 +66,41 @@ class SmokeActivity : ComponentActivity() {
                                         N2K02DashboardSearchField(text, { text = it }, "Search sample")
                                     }
                                     N2K02StatusCard("Existing card", "Compatible control")
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun SettingsFixture() {
+    var destination by remember { mutableStateOf(false) }
+    var checked by remember { mutableStateOf(true) }
+    if (destination) {
+        N2K02SettingsGroup("Sample destination") {
+            N2K02SettingsRow("Return to settings", onClick = { destination = false })
+        }
+    } else {
+        N2K02SettingsGroup("General") {
+            N2K02SettingsRow("Open sample", Icons.Filled.Info, subtitle = "Browse synthetic preferences",
+                onClick = { destination = true })
+            N2K02SettingsDivider()
+            N2K02SettingsToggleRow("Sample switch", checked, { checked = it }, Icons.Filled.Info,
+                subtitle = "Retain the existing setting value")
+        }
+        N2K02SettingsGroup("App") {
+            N2K02SettingsRow("Updates", Icons.Filled.Info, subtitle = "Version and release channels",
+                onClick = { destination = true },
+                trailing = { N2K02DashboardStatusChip("Update ready", N2K02DashboardTone.WARN, compact = true) })
+            N2K02SettingsDivider()
+            N2K02SettingsRow("Unavailable sample", Icons.Filled.Info, enabled = false,
+                subtitle = "Not available in this fixture", onClick = { destination = true })
         }
     }
 }
