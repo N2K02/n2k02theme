@@ -36,11 +36,11 @@ import androidx.compose.ui.unit.dp
 
 /** Semantic accents, not state inference: the host supplies the actual status. */
 enum class N2K02DashboardTone(private val darkAccent: Color, private val lightAccent: Color) {
-    GOOD(Color(0xFF57E3AB), Color(0xFF08633E)),
-    INFO(Color(0xFF87C5FF), Color(0xFF12558D)),
-    WARN(Color(0xFFFFD186), Color(0xFF805000)),
-    ERROR(Color(0xFFFF8E98), Color(0xFF9E2536)),
-    NEUTRAL(Color(0xFFBAC7DB), Color(0xFF425269));
+    GOOD(Color(0xFF82C4A1), Color(0xFF08633E)),
+    INFO(Color(0xFFAABDCF), Color(0xFF12558D)),
+    WARN(Color(0xFFD8B580), Color(0xFF805000)),
+    ERROR(Color(0xFFE4A1A3), Color(0xFF9E2536)),
+    NEUTRAL(Color(0xFFC6C6C6), Color(0xFF425269));
 
     /** Resolve on the real opaque surface; text contrast is at least 4.5:1.
      * Neutral ink is the fallback for a host's unusual intermediate colors. */
@@ -78,39 +78,66 @@ private fun accessibleInk(preferred: Color, background: Color): Color {
 
 internal fun dashboardScheme(original: ColorScheme, coolDarkPalette: Boolean): ColorScheme {
     if (!coolDarkPalette || original.surface.luminance() > 0.5f) return original
-    // The approved LocalADB cool charcoal/slate dashboard, opt-in only.
-    // Keep the original Compose theme, typography, shapes and dynamic light scheme.
+    // Neutral charcoal: decorative surfaces and normal controls are grayscale.
+    // Color is reserved for small, meaningful status indicators. Leave light
+    // and opt-out themes unchanged.
     return original.copy(
-        background = Color(0xFF0C0E16),
-        onBackground = Color(0xFFF4F5FA),
-        surface = Color(0xFF121520),
-        surfaceDim = Color(0xFF10131D),
-        surfaceBright = Color(0xFF2B3142),
-        surfaceContainerLowest = Color(0xFF0C0E16),
-        surfaceContainerLow = Color(0xFF191D2A),
-        surfaceContainer = Color(0xFF141824),
-        surfaceContainerHigh = Color(0xFF232838),
-        surfaceContainerHighest = Color(0xFF2B3142),
-        surfaceVariant = Color(0xFF2B3142),
-        onSurface = Color(0xFFF4F5FA),
-        onSurfaceVariant = Color(0xFFD1D7E6),
-        outline = Color(0xFF707A91),
-        outlineVariant = Color(0xFF3B4357),
-        primary = Color(0xFF86B5FF),
-        onPrimary = Color(0xFF101D34),
-        primaryContainer = Color(0xFF304B7B),
-        onPrimaryContainer = Color(0xFFDDE9FF),
-        secondaryContainer = Color(0xFF304B7B),
-        onSecondaryContainer = Color(0xFFDDE9FF),
-        errorContainer = Color(0xFF422B35),
-        onErrorContainer = Color(0xFFFFADB7),
-        surfaceTint = Color(0xFF86B5FF),
+        background = Color(0xFF101010),
+        onBackground = Color(0xFFF4F4F4),
+        surface = Color(0xFF171717),
+        surfaceDim = Color(0xFF141414),
+        surfaceBright = Color(0xFF333333),
+        surfaceContainerLowest = Color(0xFF101010),
+        surfaceContainerLow = Color(0xFF1C1C1C),
+        surfaceContainer = Color(0xFF202020),
+        surfaceContainerHigh = Color(0xFF252525),
+        surfaceContainerHighest = Color(0xFF2D2D2D),
+        surfaceVariant = Color(0xFF2D2D2D),
+        onSurface = Color(0xFFF4F4F4),
+        onSurfaceVariant = Color(0xFFCACACA),
+        outline = Color(0xFF828282),
+        outlineVariant = Color(0xFF414141),
+        primary = Color(0xFFDCDCDC),
+        onPrimary = Color(0xFF171717),
+        primaryContainer = Color(0xFF383838),
+        onPrimaryContainer = Color(0xFFF4F4F4),
+        inversePrimary = Color(0xFF4A4A4A),
+        secondary = Color(0xFFCECECE),
+        onSecondary = Color(0xFF171717),
+        secondaryContainer = Color(0xFF363636),
+        onSecondaryContainer = Color(0xFFF4F4F4),
+        tertiary = Color(0xFFC4C4C4),
+        onTertiary = Color(0xFF171717),
+        tertiaryContainer = Color(0xFF343434),
+        onTertiaryContainer = Color(0xFFE4E4E4),
+        inverseSurface = Color(0xFFE4E4E4),
+        inverseOnSurface = Color(0xFF232323),
+        error = Color(0xFFE7A7AA),
+        onError = Color(0xFF421B1D),
+        errorContainer = Color(0xFF412A2B),
+        onErrorContainer = Color(0xFFFFDAD9),
+        surfaceTint = Color(0xFFB8B8B8),
+        scrim = Color.Black,
+        primaryFixed = Color(0xFFE0E0E0),
+        primaryFixedDim = Color(0xFFC6C6C6),
+        onPrimaryFixed = Color(0xFF171717),
+        onPrimaryFixedVariant = Color(0xFF454545),
+        secondaryFixed = Color(0xFFDADADA),
+        secondaryFixedDim = Color(0xFFBFBFBF),
+        onSecondaryFixed = Color(0xFF171717),
+        onSecondaryFixedVariant = Color(0xFF424242),
+        tertiaryFixed = Color(0xFFD6D6D6),
+        tertiaryFixedDim = Color(0xFFB9B9B9),
+        onTertiaryFixed = Color(0xFF171717),
+        onTertiaryFixedVariant = Color(0xFF404040),
     )
 }
 
 /**
  * Optional wrapper *inside* the existing [N2K02Theme]. It changes only the
- * dark color scheme when requested. Light/dynamic light remains untouched;
+ * dark color scheme to neutral charcoal when requested. The historical
+ * coolDarkPalette parameter name is retained for source/binary compatibility.
+ * Light/dynamic light remains untouched;
  * opt out of the palette to use these components with the original dark
  * dynamic colors. The existing theme's click/haptic provider remains active.
  */
@@ -179,12 +206,15 @@ fun N2K02DashboardStatusChip(
 
 @Composable
 private fun DashboardIconTile(icon: ImageVector, tone: N2K02DashboardTone, compact: Boolean) {
-    val colors = tone.colorsFor(MaterialTheme.colorScheme.surfaceContainerLow)
+    val scheme = MaterialTheme.colorScheme
+    val isDark = scheme.surface.luminance() <= 0.5f
+    val iconTone = if (isDark && tone == N2K02DashboardTone.INFO) N2K02DashboardTone.NEUTRAL else tone
+    val colors = iconTone.colorsFor(if (isDark) scheme.surfaceContainerHigh else scheme.surfaceContainerLow)
     Surface(
         modifier = Modifier.size(if (compact) 38.dp else 46.dp),
         shape = RoundedCornerShape(15.dp),
-        color = colors.container,
-        contentColor = colors.ink,
+        color = if (isDark) scheme.surfaceContainerHigh else colors.container,
+        contentColor = if (isDark) colors.surfaceInk else colors.ink,
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(icon, null, Modifier.size(if (compact) 20.dp else 24.dp))

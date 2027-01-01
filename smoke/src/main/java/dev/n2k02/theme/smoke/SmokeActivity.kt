@@ -9,8 +9,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,13 +39,12 @@ class SmokeActivity : ComponentActivity() {
                 N2K02Theme(darkTheme = !light, dynamicColor = false) {
                     N2K02DashboardTheme {
                         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                            Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+                            if (settings) SettingsFixtureScaffold(large) else Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
                                 Column(
                                     Modifier.widthIn(max = if (large) 320.dp else 480.dp)
                                         .fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp),
                                     verticalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
-                                    if (settings) SettingsFixture() else {
                                     var enabled by remember { mutableStateOf(true) }
                                     var text by remember { mutableStateOf("sample query") }
                                     N2K02DashboardPanel(Modifier.fillMaxWidth()) {
@@ -66,7 +67,6 @@ class SmokeActivity : ComponentActivity() {
                                         N2K02DashboardSearchField(text, { text = it }, "Search sample")
                                     }
                                     N2K02StatusCard("Existing card", "Compatible control")
-                                    }
                                 }
                             }
                         }
@@ -101,6 +101,40 @@ private fun SettingsFixture() {
             N2K02SettingsDivider()
             N2K02SettingsRow("Unavailable sample", Icons.Filled.Info, enabled = false,
                 subtitle = "Not available in this fixture", onClick = { destination = true })
+        }
+    }
+}
+
+
+/** Real Material app header/navigation draw the actual shared palette roles.
+ * Fixture-only: no product navigation or device functionality. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsFixtureScaffold(large: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val noInsets = WindowInsets(0, 0, 0, 0)
+    Scaffold(
+        modifier = Modifier.fillMaxSize().safeDrawingPadding(),
+        containerColor = scheme.background,
+        contentWindowInsets = noInsets,
+        topBar = {
+            TopAppBar(title = { Text("Settings") }, windowInsets = noInsets,
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = scheme.surface))
+        },
+        bottomBar = {
+            NavigationBar(containerColor = scheme.surfaceContainer, tonalElevation = 0.dp, windowInsets = noInsets) {
+                NavigationBarItem(selected = false, onClick = {}, icon = { Icon(Icons.Filled.Home, null) }, label = { Text("Home") })
+                NavigationBarItem(selected = true, onClick = {}, icon = { Icon(Icons.Filled.Settings, null) }, label = { Text("Settings") })
+                NavigationBarItem(selected = false, onClick = {}, icon = { Icon(Icons.Filled.Close, null) }, label = { Text("Quit") })
+            }
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+            Column(Modifier.widthIn(max = if (large) 320.dp else 480.dp)
+                .fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SettingsFixture()
+            }
         }
     }
 }

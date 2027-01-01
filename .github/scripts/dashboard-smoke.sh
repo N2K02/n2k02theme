@@ -78,7 +78,7 @@ assert c>a and d>b, node.attrib
 print((a+c)//2,(b+d)//2)
 PYSETTINGS
 }
-for layout in settings-dark-normal settings-light-normal settings-light-large; do
+for layout in settings-dark-normal settings-dark-large settings-light-normal settings-light-large; do
   large=false; light=false
   [[ "$layout" == *large ]] && large=true
   [[ "$layout" == *light* ]] && light=true
@@ -108,4 +108,5 @@ for layout in settings-dark-normal settings-light-normal settings-light-large; d
   echo "Signed minified grouped-settings navigation and switch verified: $layout"
 done
 "$adb" shell am force-stop "$package"
-echo "Signed minified staged Theme dashboard and settings consumer rendered all layouts"
+python3 .github/scripts/verify-neutral-palette.py "$out"
+echo "Signed minified staged Theme dashboard and settings consumer rendered all layouts with neutral dark roles"

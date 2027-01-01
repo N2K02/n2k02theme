@@ -32,7 +32,7 @@ No app update logic or sensitive signing keys belong in this repository.
 
 ## Optional modern dashboard design
 
-The new components follow LocalADB's cool charcoal/slate dashboard, while
+The components follow LocalADB's grouped dashboard layout with a neutral charcoal dark palette, while
 retaining the existing Compose and Material Expressive APIs:
 
 ```kotlin
@@ -121,7 +121,14 @@ Use a divider only between rows in a group. A row can be information-only (no `o
 disabled, or a navigation action. Toggle rows provide a single accessible full-row switch
 with no nested click target; custom badges remain non-interactive. Narrow/large-font rows
 put trailing controls below readable text. Keep the existing app-owned header and scroll.
-The shared dark colors remain exactly the LocalADB-style cool charcoal/slate palette;
+The shared dark colors use neutral charcoal: #101010 background, #171717 surface,
+#1C1C1C grouped settings, #202020 standard surface and #252525 raised cards.
+Ordinary controls, section labels, navigation indicators and elevation tint are grayscale;
+small status chips or icons retain restrained semantic color only when meaningful. The
+historical coolDarkPalette parameter name is kept for compatibility;
 light/dynamic light and system bars continue to belong to the existing app theme and host.
 The signed smoke consumer verifies dark/light/large-font settings rendering, navigation
-and switch state, in addition to the previous dashboard gates.
+and switch state, in addition to the previous dashboard gates. Actual dark screenshots
+also verify exact RGB counts for the background, card, header, navigation and selected
+indicator roles, neutral system bars, and limited semantic-color coverage. Light mode
+remains host/system controlled.
