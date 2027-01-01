@@ -1,0 +1,157 @@
+name: Modern dashboard experimental theme
+on:
+  push:
+    branches: [experimental/modern-dashboard]
+permissions:
+  contents: read
+concurrency:
+  group: theme-dashboard-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'N2K02/n2k02theme' && github.ref == 'refs/heads/experimental/modern-dashboard'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.stage.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install exact SDK37 minor2
+        run: bash .github/scripts/install-sdk37-2.sh
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.9.4'
+      - name: Verify library and stage exact immutable experimental Maven package
+        id: stage
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          version="0.1.0-exp-${GITHUB_SHA:0:12}"
+          gradle :theme:assembleDebug :theme:assembleRelease :theme:testDebugUnitTest \
+            :theme:publishReleasePublicationToMavenLocal -PthemeVersion="$version" --stacktrace
+          cd "$HOME/.m2/repository/dev/n2k02/theme/$version"
+          for ext in aar pom module; do test -s "theme-$version.$ext"; done
+          test -s "theme-$version-sources.jar"
+          sha256sum "theme-$version.aar" "theme-$version.pom" "theme-$version.module" "theme-$version-sources.jar" > verified.sha256
+          cat verified.sha256
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dashboard-rendered-ui
+          path: theme/build/reports/ui-screenshots/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-theme-staged
+          path: ~/.m2/repository/dev/n2k02/theme/${{ steps.stage.outputs.version }}/
+          if-no-files-found: error
+
+  consumer:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install exact SDK37 minor2
+        run: bash .github/scripts/install-sdk37-2.sh
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.9.4'
+      - uses: actions/download-artifact@v4
+        with:
+          name: dashboard-theme-staged
+          path: ~/.m2/repository/dev/n2k02/theme/${{ needs.build.outputs.version }}
+      - name: Compile independent signed minified consumer from staged artifact
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          test "$VERSION" = "0.1.0-exp-${GITHUB_SHA:0:12}"
+          (cd "$HOME/.m2/repository/dev/n2k02/theme/$VERSION"; sha256sum -c verified.sha256)
+          gradle :smoke:assembleRelease -PthemeSmoke=true -PthemeVersion="$VERSION" --stacktrace
+      - name: Enable KVM on the disposable hosted emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify real signed release dashboard and accessibility switch
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash .github/scripts/dashboard-smoke.sh smoke/build/outputs/apk/release/smoke-release.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dashboard-signed-emulator
+          path: ${{ runner.temp }}/theme-dashboard-device/
+          if-no-files-found: error
+
+  publish:
+    needs: [build, consumer]
+    if: github.repository == 'N2K02/n2k02theme' && github.ref == 'refs/heads/experimental/modern-dashboard'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install exact SDK37 minor2
+        run: bash .github/scripts/install-sdk37-2.sh
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.9.4'
+      - uses: actions/download-artifact@v4
+        with:
+          name: dashboard-theme-staged
+          path: ${{ runner.temp }}/verified-staged/
+      - name: Reproduce exact staged files before experimental publication
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$VERSION" = "0.1.0-exp-${GITHUB_SHA:0:12}"
+          gradle :theme:publishReleasePublicationToMavenLocal -PthemeVersion="$VERSION" --stacktrace
+          cd "$HOME/.m2/repository/dev/n2k02/theme/$VERSION"
+          sha256sum -c "$RUNNER_TEMP/verified-staged/verified.sha256"
+      - name: Publish only exact tested experimental version and verify remote bytes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          test "$VERSION" = "0.1.0-exp-${GITHUB_SHA:0:12}"
+          gradle :theme:publishReleasePublicationToGitHubPackagesRepository -PthemeVersion="$VERSION" --stacktrace
+          cd "$RUNNER_TEMP/verified-staged"
+          for file in "theme-$VERSION.aar" "theme-$VERSION.pom" "theme-$VERSION.module" "theme-$VERSION-sources.jar"; do
+            status="$(curl --disable --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+              --max-redirs 5 --connect-timeout 15 --max-time 120 --retry 3 -u "$GITHUB_ACTOR:$GITHUB_TOKEN" \
+              "https://maven.pkg.github.com/N2K02/n2k02theme/dev/n2k02/theme/$VERSION/$file" \
+              -o "$RUNNER_TEMP/remote-package" --write-out '%{http_code}')"
+            test "$status" = 200
+            cmp "$file" "$RUNNER_TEMP/remote-package"
+            echo "Verified remote payload: $file (HTTP $status)"
+            sha256sum "$file"
+          done
+          echo "Verified experimental theme $VERSION from $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

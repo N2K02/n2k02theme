@@ -29,3 +29,50 @@ Wrap the app content in `N2K02Theme { }`. It follows the system light/dark setti
 `N2K02Theme` gives a light vibration on every tap: buttons, switches, chips, menu items and tappable rows, in dialogs and menus too. It follows the phone's own touch feedback setting and needs no permission. Wrap a control that already vibrates by itself in `N2K02TouchFeedback(enabled = false) { }`.
 
 No app update logic or sensitive signing keys belong in this repository.
+
+## Optional modern dashboard design
+
+The new components follow LocalADB's cool charcoal/slate dashboard, while
+retaining the existing Compose and Material Expressive APIs:
+
+```kotlin
+N2K02Theme {
+    N2K02DashboardTheme {
+        N2K02DashboardPanel(Modifier.fillMaxWidth()) {
+            N2K02DashboardSectionHeader(
+                title = "Connection",
+                icon = Icons.Filled.Info,
+                subtitle = actualConnectionSummary,
+                status = actualStatus,
+                statusTone = actualTone,
+            )
+            N2K02DashboardMetricGrid(actualMetrics)
+        }
+    }
+}
+```
+
+The host remains responsible for page header, navigation, actual labels,
+metrics, status semantics, permissions and all service actions. Components
+never infer state, invent performance values or launch operations. The
+dashboard wrapper is optional: existing apps' dynamic colors, light/dark
+appearance, typography, shapes and haptics are unchanged unless they opt in.
+`N2K02DashboardTheme(coolDarkPalette = false)` uses the original palette with
+the same dashboard components. Light colors always stay host-owned.
+
+- `N2K02DashboardPanel`, `N2K02DashboardSectionHeader`, and
+  `N2K02DashboardStatusChip`: compact rounded outlined cards, icon tiles,
+  and explicit semantic tones (GOOD, INFO, WARN, ERROR, NEUTRAL).
+- `N2K02DashboardMetric` and `N2K02DashboardMetricGrid`: truthful metrics,
+  automatically choosing fewer columns on narrow screens/large fonts.
+- `N2K02DashboardAction`, `N2K02DashboardToggle`, and
+  `N2K02DashboardSearchField`: native click/toggle/text semantics and at
+  least 48dp interactive targets where the host provides room. Pass a
+  localized accessibility label for a toggle or clear-search action.
+
+The separate experimental CI builds the library, renders light and dark with
+large text, verifies a separate signed R8 consumer of the exact staged package
+on a disposable emulator, exercises the actual toggle semantics and captures
+visual evidence. It publishes only an immutable version
+`0.1.0-exp-<tested-sha>` after all gates. This does not automatically update any
+app, and the existing stable publication still requires owner-approved main.
