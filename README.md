@@ -76,3 +76,22 @@ on a disposable emulator, exercises the actual toggle semantics and captures
 visual evidence. It publishes only an immutable version
 `0.1.0-exp-<tested-sha>` after all gates. This does not automatically update any
 app, and the existing stable publication still requires owner-approved main.
+
+
+For experimental consumers, pin this module specifically even if another dependency requests a higher stable version:
+
+```kotlin
+val themeVersion = "<verified-experimental-version>"
+configurations.configureEach {
+    resolutionStrategy.force("dev.n2k02:theme:$themeVersion")
+}
+dependencies {
+    implementation("dev.n2k02:theme:$themeVersion") {
+        version { strictly(themeVersion) }
+    }
+}
+```
+
+The separate smoke consumer introduces a synthetic transitive request for stable theme 0.1.21, verifies
+that the exact experimental module is selected, and compares the resolved AAR SHA256 with the tested staged bytes.
+Do not force unrelated modules or use an unverified experimental coordinate.

@@ -29,7 +29,11 @@ for layout in dark-normal light-large; do
     read -r x y < <(python3 - "$out/$layout.xml" <<'PY'
 import re,sys,xml.etree.ElementTree as ET
 root=ET.parse(sys.argv[1]).getroot()
-node=next(n for n in root.iter("node") if "Sample toggle" in n.get("content-desc","") and n.get("checkable")=="true")
+controls=[n for n in root.iter("node") if n.get("checkable")=="true" and any(
+    "Sample toggle" in child.get("content-desc","") and child.get("bounds")==n.get("bounds")
+    for child in n.iter("node"))]
+assert len(controls)==1, [n.attrib for n in root.iter("node") if n.get("checkable")=="true"]
+node=controls[0]
 assert node.get("checked")=="true",node.attrib
 a,b,c,d=map(int,re.findall(r"\d+",node.attrib["bounds"]))
 assert c>a and d>b
@@ -42,8 +46,11 @@ PY
     "$adb" exec-out cat /sdcard/theme-dashboard-fixture.xml > "$out/toggle-after.xml"
     python3 - "$out/toggle-after.xml" <<'PY'
 import sys,xml.etree.ElementTree as ET
-nodes=ET.parse(sys.argv[1]).getroot().iter("node")
-assert any("Sample toggle" in n.get("content-desc","") and n.get("checkable")=="true" and n.get("checked")=="false" for n in nodes)
+root=ET.parse(sys.argv[1]).getroot()
+controls=[n for n in root.iter("node") if n.get("checkable")=="true" and any(
+    "Sample toggle" in child.get("content-desc","") and child.get("bounds")==n.get("bounds")
+    for child in n.iter("node"))]
+assert len(controls)==1 and controls[0].get("checked")=="false", [n.attrib for n in controls]
 print("Signed minified dashboard consumer switch state verified")
 PY
   fi

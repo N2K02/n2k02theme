@@ -26,7 +26,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -348,7 +351,11 @@ fun N2K02DashboardToggle(
     Box(
         modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
-            .semantics(mergeDescendants = true) { contentDescription = accessibilityLabel },
+            .clearAndSetSemantics {
+                contentDescription = accessibilityLabel
+                role = Role.Switch
+                toggleableState = ToggleableState(checked)
+            },
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(width = 40.dp, height = 24.dp)

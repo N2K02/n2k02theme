@@ -30,7 +30,7 @@ class SmokeActivity : ComponentActivity() {
                 N2K02Theme(darkTheme = !large, dynamicColor = false) {
                     N2K02DashboardTheme {
                         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                            Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
                                 Column(
                                     Modifier.widthIn(max = if (large) 320.dp else 480.dp)
                                         .fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp),
