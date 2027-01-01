@@ -2,6 +2,9 @@ package dev.n2k02.theme.smoke
 
 import android.os.Bundle
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.WindowCompat
+import android.os.Build
+import android.graphics.Color
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -32,6 +35,18 @@ import dev.n2k02.theme.*
 class SmokeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Draw the actual Compose scheme behind both system bars, including
+        // three-button navigation and explicit fixture theme overrides.
+        // Insets remain respected by the scaffold's safeDrawingPadding.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        @Suppress("DEPRECATION")
+        window.statusBarColor = Color.TRANSPARENT
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= 29) {
+            window.isNavigationBarContrastEnforced = false
+            window.isStatusBarContrastEnforced = false
+        }
         val large = intent.getBooleanExtra("large", false)
         val settings = intent.getBooleanExtra("settings", false)
         val light = intent.getBooleanExtra("light", large)

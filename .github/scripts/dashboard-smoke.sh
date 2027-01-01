@@ -121,6 +121,9 @@ restore_fixture() {
   else
     "$adb" shell settings put global animator_duration_scale "$original_motion" >/dev/null
   fi
+  if [[ -n "${switched_navigation:-}" ]]; then
+    "$adb" shell cmd overlay enable-exclusive --category "$switched_navigation" >/dev/null
+  fi
   "$adb" shell cmd uimode night no >/dev/null
 }
 trap restore_fixture EXIT
@@ -197,6 +200,22 @@ read -r x y < <(settings_control "$out/system-updated.xml" "Return to settings" 
 sleep 1; dump_settings "$out/system-return.xml"
 settings_control "$out/system-return.xml" "Sample switch" switch false >/dev/null
 echo "Two real Android palettes and live day/night, reduced-motion switch and update controls verified"
+# Test the alternate navbar mode when the AOSP runner actually exposes it.
+# Detect installed and currently active overlays rather than changing real settings.
+navigation_overlays=$("$adb" shell cmd overlay list | tr -d '\r')
+if grep -q '^\[x\] com.android.internal.systemui.navbar.threebutton$' <<< "$navigation_overlays" &&
+   grep -q '^\[ \] com.android.internal.systemui.navbar.gestural$' <<< "$navigation_overlays"; then
+  switched_navigation=com.android.internal.systemui.navbar.threebutton
+  "$adb" shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural
+  "$adb" shell cmd overlay list | tr -d '\r' | grep -q '^\[x\] com.android.internal.systemui.navbar.gestural$'
+  "$adb" shell cmd uimode night yes
+  "$adb" shell am force-stop "$package"
+  "$adb" shell am start -W -n "$package/.SmokeActivity" --ez settings true --ez system true
+  gesture=$(wait_palette system-gesture-dark dark "")
+  echo "Alternate gesture navigation screenshot verified: $gesture"
+else
+  echo "Emulator does not expose an installed alternate gesture-navbar overlay; default navbar mode tested"
+fi
 "$adb" shell am force-stop "$package"
 python3 .github/scripts/verify-neutral-palette.py "$out"
 echo "Signed minified staged Theme dashboard and settings consumer rendered all layouts with neutral dark roles"

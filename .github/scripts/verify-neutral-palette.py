@@ -95,7 +95,9 @@ def verify_light(path):
     w, h = len(rows[0]), len(rows)
     bright = sum(1 for row in rows for rgb in row if min(rgb) > 190)
     assert bright > w * h * 0.40, (path, "light mode was replaced", bright)
-    print(f"Unchanged bright light screenshot {path.name}: {100 * bright / (w * h):.2f}% bright")
+    top, bottom = rows[5][w // 2], rows[-5][5]
+    assert min(top) >= 180 and min(bottom) >= 180, (path, "light system bar contrast", top, bottom)
+    print(f"Bright light screenshot {path.name}: {100 * bright / (w * h):.2f}% bright, bars={top}/{bottom}")
 
 
 root = pathlib.Path(sys.argv[1])
@@ -128,3 +130,7 @@ def verify_system(layout):
 for mode in ("light", "dark"):
     first, second = verify_system(f"system-{mode}-a"), verify_system(f"system-{mode}-b")
     assert first[0] != second[0] and first[1] != second[1], (mode, first, second)
+
+gesture = root / "system-gesture-dark.png"
+if gesture.exists():
+    verify_dark(gesture, True)
