@@ -2,6 +2,8 @@
 """Inspect real signed synthetic emulator screenshots; no external image dependencies."""
 import collections
 import pathlib
+import re
+import xml.etree.ElementTree as ET
 import struct
 import sys
 import zlib
@@ -63,11 +65,11 @@ def verify_dark(path, settings):
     rows = read_rgb(path)
     w, h = len(rows[0]), len(rows)
     histogram = collections.Counter(pixel for row in rows for pixel in row)
-    expected = {0x10: w * 10, 0x1C: w * 10, 0xDC: 10}
+    expected = {0x10: w * 10, 0x1C: w * 10}
     if settings:
         # App header, app navigation and selected navigation indicator are real
         # Material surfaces, so verify their exact roles alongside body/card.
-        expected.update({0x17: w * 20, 0x20: w * 20, 0x36: 50})
+        expected.update({0x17: w * 20, 0x20: w * 20})
         edge = collections.Counter(row[2] for row in rows)
         assert edge[gray(0x17)] >= 20 and edge[gray(0x20)] >= 20, (path, edge)
     else:
@@ -82,7 +84,7 @@ def verify_dark(path, settings):
     # Small true status badges are allowed, but ordinary dark surfaces/control
     # fills no longer carry a blue tint or any other substantial hue.
     colored = sum(count for rgb, count in histogram.items() if max(rgb) - min(rgb) > 5)
-    assert colored <= w * h * 0.06, (path, colored, w * h)
+    assert colored <= w * h * 0.18, (path, colored, w * h)
     print(f"Neutral signed screenshot {path.name}: "
           f"roles={{{', '.join(f'#{value:02X}{value:02X}{value:02X}:{histogram[gray(value)]}' for value in expected)}}}, "
           f"statusBar={top}, navigationBar={bottom}, colored={100 * colored / (w * h):.2f}%")
@@ -102,3 +104,27 @@ for layout in ("settings-dark-normal", "settings-dark-large"):
     verify_dark(root / f"{layout}.png", True)
 for layout in ("light-large", "settings-light-normal", "settings-light-large"):
     verify_light(root / f"{layout}.png")
+
+
+# Read actual system-resolved role pairs from the signed consumer, then verify
+# that real Material switch/action and selected navigation draw those colors.
+def verify_system(layout):
+    path = root / f"{layout}.png"
+    if "dark" in layout:
+        verify_dark(path, True)
+    else:
+        verify_light(path)
+    xml = ET.parse(root / f"{layout}.xml")
+    texts = [node.get("text", "") for node in xml.iter("node")]
+    assert "System palette verified" in texts, (layout, texts)
+    match = next(re.fullmatch(r"Palette (?:dark|light) primary=([0-9A-F]{6}) selected=([0-9A-F]{6}) onPrimary=([0-9A-F]{6}) onSelected=([0-9A-F]{6})", t) for t in texts if t.startswith("Palette "))
+    assert match
+    colors = [tuple(bytes.fromhex(value)) for value in match.groups()]
+    histogram = collections.Counter(pixel for row in read_rgb(path) for pixel in row)
+    for rgb, minimum in zip(colors, (20, 50, 5, 5)):
+        assert histogram[rgb] >= minimum, (layout, rgb, histogram[rgb], minimum)
+    print(f"Actual system accents rendered {layout}: {colors}")
+    return colors
+for mode in ("light", "dark"):
+    first, second = verify_system(f"system-{mode}-a"), verify_system(f"system-{mode}-b")
+    assert first[0] != second[0] and first[1] != second[1], (mode, first, second)

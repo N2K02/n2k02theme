@@ -107,6 +107,96 @@ for layout in settings-dark-normal settings-dark-large settings-light-normal set
   grep -q "Sample switch" "$out/$layout-return.xml"
   echo "Signed minified grouped-settings navigation and switch verified: $layout"
 done
+# AOSP Monet overlay settings on the disposable signed consumer emulator.
+original_palette=$("$adb" shell settings get secure theme_customization_overlay_packages | tr -d '\r')
+original_motion=$("$adb" shell settings get global animator_duration_scale | tr -d '\r')
+restore_fixture() {
+  if [[ "$original_palette" == null ]]; then
+    "$adb" shell settings delete secure theme_customization_overlay_packages >/dev/null
+  else
+    "$adb" shell "settings put secure theme_customization_overlay_packages '$original_palette'" >/dev/null
+  fi
+  if [[ "$original_motion" == null ]]; then
+    "$adb" shell settings delete global animator_duration_scale >/dev/null
+  else
+    "$adb" shell settings put global animator_duration_scale "$original_motion" >/dev/null
+  fi
+  "$adb" shell cmd uimode night no >/dev/null
+}
+trap restore_fixture EXIT
+apply_seed() {
+  local json="{\"android.theme.customization.system_palette\":\"$1\",\"android.theme.customization.theme_style\":\"TONAL_SPOT\"}"
+  "$adb" shell "settings put secure theme_customization_overlay_packages '$json'"
+}
+palette_signature() {
+  python3 - "$1" "$2" <<'PYPALETTE'
+import re,sys,xml.etree.ElementTree as ET
+root=ET.parse(sys.argv[1]).getroot()
+texts=[n.get("text","") for n in root.iter("node")]
+if "System palette verified" not in texts: sys.exit(1)
+pattern=r"Palette "+sys.argv[2]+r" primary=([0-9A-F]{6}) selected=([0-9A-F]{6}) onPrimary=([0-9A-F]{6}) onSelected=([0-9A-F]{6})"
+for text in texts:
+    match=re.fullmatch(pattern,text)
+    if match:
+        print(" ".join(match.groups()))
+        sys.exit(0)
+sys.exit(1)
+PYPALETTE
+}
+wait_palette() {
+  local layout="$1" mode="$2" previous="$3" signature
+  for _ in $(seq 24); do
+    if dump_settings "$out/$layout.xml" && signature=$(palette_signature "$out/$layout.xml" "$mode") &&
+        [[ -n "$signature" && "$signature" != "$previous" ]]; then
+      "$adb" exec-out screencap -p > "$out/$layout.png"
+      printf '%s\n' "$signature"
+      return
+    fi
+    sleep 2
+  done
+  cat "$out/$layout.xml" >&2 || :
+  "$adb" logcat -d -s AndroidRuntime:E | tail -50 >&2
+  return 1
+}
+# No global animation required to complete interactive states.
+"$adb" shell settings put global animator_duration_scale 0
+"$adb" shell cmd uimode night yes
+apply_seed 006E3C
+"$adb" shell am force-stop "$package"
+"$adb" shell am start -W -n "$package/.SmokeActivity" --ez settings true --ez system true
+dark_a=$(wait_palette system-dark-a dark "")
+apply_seed B3261E
+dark_b=$(wait_palette system-dark-b dark "$dark_a")
+"$adb" shell cmd uimode night no
+light_b=$(wait_palette system-light-b light "")
+apply_seed 006E3C
+light_a=$(wait_palette system-light-a light "$light_b")
+for pair in "$dark_a|$dark_b" "$light_a|$light_b"; do
+  first=${pair%|*}; second=${pair#*|}
+  read -r p1 s1 _ <<< "$first"
+  read -r p2 s2 _ <<< "$second"
+  [[ "$p1" != "$p2" && "$s1" != "$s2" ]]
+done
+read -r x y < <(settings_control "$out/system-light-a.xml" "Sample switch" switch true)
+"$adb" shell input tap "$x" "$y"
+sleep 1; dump_settings "$out/system-switch-after.xml"
+settings_control "$out/system-switch-after.xml" "Sample switch" switch false >/dev/null
+read -r x y < <(settings_control "$out/system-switch-after.xml" "Updates" nav none)
+"$adb" shell input tap "$x" "$y"
+sleep 1; dump_settings "$out/system-updates.xml"
+"$adb" exec-out screencap -p > "$out/system-updates.png"
+read -r x y < <(settings_control "$out/system-updates.xml" "Download update" nav none)
+"$adb" shell input tap "$x" "$y"
+sleep 1; dump_settings "$out/system-install.xml"
+read -r x y < <(settings_control "$out/system-install.xml" "Install 2.0-test" nav none)
+"$adb" shell input tap "$x" "$y"
+sleep 1; dump_settings "$out/system-updated.xml"
+grep -q "up to date" "$out/system-updated.xml"
+read -r x y < <(settings_control "$out/system-updated.xml" "Return to settings" nav none)
+"$adb" shell input tap "$x" "$y"
+sleep 1; dump_settings "$out/system-return.xml"
+settings_control "$out/system-return.xml" "Sample switch" switch false >/dev/null
+echo "Two real Android palettes and live day/night, reduced-motion switch and update controls verified"
 "$adb" shell am force-stop "$package"
 python3 .github/scripts/verify-neutral-palette.py "$out"
 echo "Signed minified staged Theme dashboard and settings consumer rendered all layouts with neutral dark roles"

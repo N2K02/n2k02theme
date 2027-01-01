@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:label="N2K02 dashboard preview" android:theme="@android:style/Theme.Material.NoActionBar">
-        <activity android:name=".SmokeActivity" android:exported="true">
+    <application android:label="N2K02 dashboard preview" android:theme="@style/Theme.N2K02Smoke">
+        <activity android:name=".SmokeActivity" android:exported="true" android:configChanges="uiMode|colorMode">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

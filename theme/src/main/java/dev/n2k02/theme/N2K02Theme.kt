@@ -1,19 +1,19 @@
 package dev.n2k02.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
+
+internal val LocalN2K02DarkTheme = compositionLocalOf<Boolean?> { null }
 
 object N2K02Spacing {
     val xs = 4.dp
@@ -31,12 +31,11 @@ fun N2K02Theme(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val colors = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        darkTheme -> darkColorScheme()
-        else -> lightColorScheme()
-    }
+    // Observe resource configuration even when the host handles uiMode itself.
+    // Dynamic color is resource-backed (e.g. wallpaper/theme overlay changes);
+    // do not cache a resolved ColorScheme across configuration changes.
+    LocalConfiguration.current
+    val colors = resolveSystemScheme(context, darkTheme, dynamicColor).scheme
     MaterialExpressiveTheme(
         colorScheme = colors,
         motionScheme = MotionScheme.expressive(),
@@ -45,6 +44,6 @@ fun N2K02Theme(
             large = RoundedCornerShape(28.dp),
             extraLarge = RoundedCornerShape(32.dp),
         ),
-        content = { N2K02TouchFeedback(content = content) },
+        content = { CompositionLocalProvider(LocalN2K02DarkTheme provides darkTheme) { N2K02TouchFeedback(content = content) } },
     )
 }

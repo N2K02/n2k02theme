@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="n2k02_window_background">#FFFBFE</color>
+    <color name="n2k02_window_on_background">#1C1B1F</color>
+    <color name="n2k02_surface">#FFFBFE</color>
+    <color name="n2k02_on_surface">#1C1B1F</color>
+    <color name="n2k02_control_accent">#6750A4</color>
+    <color name="n2k02_control_on_accent">#FFFFFF</color>
+    <color name="n2k02_surface_container_low">#F7F2FA</color>
+    <color name="n2k02_surface_container">#F3EDF7</color>
+    <color name="n2k02_surface_container_high">#ECE6F0</color>
+    <color name="n2k02_on_surface_variant">#49454F</color>
+    <color name="n2k02_outline">#79747E</color>
+    <color name="n2k02_outline_variant">#CAC4D0</color>
+    <color name="n2k02_selected_container">#E8DEF8</color>
+    <color name="n2k02_on_selected_container">#1D192B</color>
+</resources>

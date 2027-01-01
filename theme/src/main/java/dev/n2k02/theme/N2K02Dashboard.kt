@@ -1,21 +1,15 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package dev.n2k02.theme
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,28 +18,37 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /** Semantic accents, not state inference: the host supplies the actual status. */
 enum class N2K02DashboardTone(private val darkAccent: Color, private val lightAccent: Color) {
     GOOD(Color(0xFF82C4A1), Color(0xFF08633E)),
-    INFO(Color(0xFFAABDCF), Color(0xFF12558D)),
+    INFO(Color(0xFFD4D4D4), Color(0xFF444444)),
     WARN(Color(0xFFD8B580), Color(0xFF805000)),
     ERROR(Color(0xFFE4A1A3), Color(0xFF9E2536)),
-    NEUTRAL(Color(0xFFC6C6C6), Color(0xFF425269));
+    NEUTRAL(Color(0xFFC6C6C6), Color(0xFF525252));
 
     /** Resolve on the real opaque surface; text contrast is at least 4.5:1.
      * Neutral ink is the fallback for a host's unusual intermediate colors. */
-    fun colorsFor(surface: Color): N2K02DashboardToneColors {
-        val accent = if (surface.luminance() > 0.5f) lightAccent else darkAccent
+    fun colorsFor(surface: Color): N2K02DashboardToneColors =
+        withAccent(surface, if (surface.luminance() > 0.5f) lightAccent else darkAccent)
+
+    /** Resolve against the actual host scheme, including Material You.
+     * Existing non-composable callers may still use the neutral fallback overload. */
+    fun colorsFor(surface: Color, scheme: ColorScheme): N2K02DashboardToneColors {
+        val accent = when (this) {
+            INFO -> scheme.primary
+            NEUTRAL -> scheme.onSurfaceVariant
+            ERROR -> scheme.error
+            else -> if (surface.luminance() > 0.5f) lightAccent else darkAccent
+        }
+        return withAccent(surface, accent)
+    }
+
+    private fun withAccent(surface: Color, accent: Color): N2K02DashboardToneColors {
         val container = accent.copy(alpha = 0.15f).compositeOver(surface)
         val border = accent.copy(alpha = 0.35f).compositeOver(surface)
         val ink = accessibleInk(accent, container)
@@ -54,7 +57,7 @@ enum class N2K02DashboardTone(private val darkAccent: Color, private val lightAc
     }
 
     val uiAccent: Color
-        @Composable get() = colorsFor(MaterialTheme.colorScheme.surface).surfaceInk
+        @Composable get() = MaterialTheme.colorScheme.let { colorsFor(it.surface, it).surfaceInk }
 }
 
 data class N2K02DashboardToneColors(
@@ -76,11 +79,21 @@ private fun accessibleInk(preferred: Color, background: Color): Color {
         Color.Black else Color.White
 }
 
-internal fun dashboardScheme(original: ColorScheme, coolDarkPalette: Boolean): ColorScheme {
-    if (!coolDarkPalette || original.surface.luminance() > 0.5f) return original
-    // Neutral charcoal: decorative surfaces and normal controls are grayscale.
-    // Color is reserved for small, meaningful status indicators. Leave light
-    // and opt-out themes unchanged.
+internal fun dashboardScheme(
+    original: ColorScheme,
+    coolDarkPalette: Boolean,
+    darkTheme: Boolean = original.surface.luminance() <= 0.5f,
+): ColorScheme {
+    if (!coolDarkPalette || !darkTheme) return original
+    // Keep neutral charcoal for large backgrounds and tonal elevation only.
+    // Controls and selected indicators inherit the platform's actual role pairs.
+    // A malformed OEM role is corrected only where it would be unreadable.
+    val raised = Color(0xFF2D2D2D)
+    val inverse = Color(0xFFE4E4E4)
+    val primary = accessibleInk(original.primary, raised)
+    val secondary = accessibleInk(original.secondary, raised)
+    val tertiary = accessibleInk(original.tertiary, raised)
+    val error = accessibleInk(original.error, raised)
     return original.copy(
         background = Color(0xFF101010),
         onBackground = Color(0xFFF4F4F4),
@@ -97,45 +110,39 @@ internal fun dashboardScheme(original: ColorScheme, coolDarkPalette: Boolean): C
         onSurfaceVariant = Color(0xFFCACACA),
         outline = Color(0xFF828282),
         outlineVariant = Color(0xFF414141),
-        primary = Color(0xFFDCDCDC),
-        onPrimary = Color(0xFF171717),
-        primaryContainer = Color(0xFF383838),
-        onPrimaryContainer = Color(0xFFF4F4F4),
-        inversePrimary = Color(0xFF4A4A4A),
-        secondary = Color(0xFFCECECE),
-        onSecondary = Color(0xFF171717),
-        secondaryContainer = Color(0xFF363636),
-        onSecondaryContainer = Color(0xFFF4F4F4),
-        tertiary = Color(0xFFC4C4C4),
-        onTertiary = Color(0xFF171717),
-        tertiaryContainer = Color(0xFF343434),
-        onTertiaryContainer = Color(0xFFE4E4E4),
-        inverseSurface = Color(0xFFE4E4E4),
+        primary = primary,
+        onPrimary = accessibleInk(original.onPrimary, primary),
+        onPrimaryContainer = accessibleInk(original.onPrimaryContainer, original.primaryContainer),
+        inversePrimary = accessibleInk(original.inversePrimary, inverse),
+        secondary = secondary,
+        onSecondary = accessibleInk(original.onSecondary, secondary),
+        onSecondaryContainer = accessibleInk(original.onSecondaryContainer, original.secondaryContainer),
+        tertiary = tertiary,
+        onTertiary = accessibleInk(original.onTertiary, tertiary),
+        onTertiaryContainer = accessibleInk(original.onTertiaryContainer, original.tertiaryContainer),
+        inverseSurface = inverse,
         inverseOnSurface = Color(0xFF232323),
-        error = Color(0xFFE7A7AA),
-        onError = Color(0xFF421B1D),
-        errorContainer = Color(0xFF412A2B),
-        onErrorContainer = Color(0xFFFFDAD9),
+        error = error,
+        onError = accessibleInk(original.onError, error),
+        onErrorContainer = accessibleInk(original.onErrorContainer, original.errorContainer),
+        // Neutral surface tint prevents wallpaper hue washing large elevation surfaces.
         surfaceTint = Color(0xFFB8B8B8),
         scrim = Color.Black,
-        primaryFixed = Color(0xFFE0E0E0),
-        primaryFixedDim = Color(0xFFC6C6C6),
-        onPrimaryFixed = Color(0xFF171717),
-        onPrimaryFixedVariant = Color(0xFF454545),
-        secondaryFixed = Color(0xFFDADADA),
-        secondaryFixedDim = Color(0xFFBFBFBF),
-        onSecondaryFixed = Color(0xFF171717),
-        onSecondaryFixedVariant = Color(0xFF424242),
-        tertiaryFixed = Color(0xFFD6D6D6),
-        tertiaryFixedDim = Color(0xFFB9B9B9),
-        onTertiaryFixed = Color(0xFF171717),
-        onTertiaryFixedVariant = Color(0xFF404040),
+        // Fixed and container backgrounds remain system-defined. Their role
+        // pairs are corrected only if the original pair fails contrast.
+        onPrimaryFixed = accessibleInk(original.onPrimaryFixed, original.primaryFixedDim),
+        onPrimaryFixedVariant = accessibleInk(original.onPrimaryFixedVariant, original.primaryFixedDim),
+        onSecondaryFixed = accessibleInk(original.onSecondaryFixed, original.secondaryFixedDim),
+        onSecondaryFixedVariant = accessibleInk(original.onSecondaryFixedVariant, original.secondaryFixedDim),
+        onTertiaryFixed = accessibleInk(original.onTertiaryFixed, original.tertiaryFixedDim),
+        onTertiaryFixedVariant = accessibleInk(original.onTertiaryFixedVariant, original.tertiaryFixedDim),
     )
 }
 
 /**
  * Optional wrapper *inside* the existing [N2K02Theme]. It changes only the
- * dark color scheme to neutral charcoal when requested. The historical
+ * dark surfaces to neutral charcoal when requested, while preserving the
+ * current system's control and selection role pairs. The historical
  * coolDarkPalette parameter name is retained for source/binary compatibility.
  * Light/dynamic light remains untouched;
  * opt out of the palette to use these components with the original dark
@@ -145,7 +152,8 @@ internal fun dashboardScheme(original: ColorScheme, coolDarkPalette: Boolean): C
 fun N2K02DashboardTheme(coolDarkPalette: Boolean = true, content: @Composable () -> Unit) {
     val original = MaterialTheme.colorScheme
     MaterialTheme(
-        colorScheme = dashboardScheme(original, coolDarkPalette),
+        colorScheme = dashboardScheme(original, coolDarkPalette,
+            LocalN2K02DarkTheme.current ?: (original.surface.luminance() <= 0.5f)),
         typography = MaterialTheme.typography,
         shapes = MaterialTheme.shapes,
         content = content,
@@ -183,7 +191,8 @@ fun N2K02DashboardStatusChip(
 ) {
     // Panels use surfaceContainerLow; composite the accent against that surface
     // for an opaque, contrast-tested background on either light or dark themes.
-    val colors = tone.colorsFor(MaterialTheme.colorScheme.surfaceContainerLow)
+    val scheme = MaterialTheme.colorScheme
+    val colors = tone.colorsFor(scheme.surfaceContainerLow, scheme)
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(50),
@@ -208,8 +217,7 @@ fun N2K02DashboardStatusChip(
 private fun DashboardIconTile(icon: ImageVector, tone: N2K02DashboardTone, compact: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val isDark = scheme.surface.luminance() <= 0.5f
-    val iconTone = if (isDark && tone == N2K02DashboardTone.INFO) N2K02DashboardTone.NEUTRAL else tone
-    val colors = iconTone.colorsFor(if (isDark) scheme.surfaceContainerHigh else scheme.surfaceContainerLow)
+    val colors = tone.colorsFor(if (isDark) scheme.surfaceContainerHigh else scheme.surfaceContainerLow, scheme)
     Surface(
         modifier = Modifier.size(if (compact) 38.dp else 46.dp),
         shape = RoundedCornerShape(15.dp),
@@ -300,7 +308,7 @@ fun N2K02DashboardMetric(
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (icon != null) Icon(icon, null, Modifier.size(16.dp),
-                    tint = tone.colorsFor(colors.surfaceContainerHigh).surfaceInk)
+                    tint = tone.colorsFor(colors.surfaceContainerHigh, colors).surfaceInk)
                 Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
             }
             Text(value, style = MaterialTheme.typography.titleSmall,
@@ -361,7 +369,7 @@ fun N2K02DashboardAction(
     }
 }
 
-/** Compact visual track, but one complete 48dp+ accessible toggleable target.
+/** Native Material switch with one complete 48dp+ accessible toggle target.
  * Compose supplies switch role and checked state without manual state labels. */
 @Composable
 fun N2K02DashboardToggle(
@@ -371,31 +379,15 @@ fun N2K02DashboardToggle(
     enabled: Boolean = true,
     accessibilityLabel: String,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val track by animateColorAsState(
-        if (!enabled) colors.surfaceVariant else if (checked) colors.primary else colors.surfaceContainerHighest,
-        label = "dashboard switch track")
-    val thumb by animateColorAsState(
-        if (checked && enabled) colors.onPrimary else colors.onSurfaceVariant,
-        label = "dashboard switch thumb")
-    val offset by animateDpAsState(if (checked) 8.5.dp else (-8.5).dp, label = "dashboard switch position")
-    Box(
-        modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
-            .clearAndSetSemantics {
-                contentDescription = accessibilityLabel
-                role = Role.Switch
-                toggleableState = ToggleableState(checked)
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(Modifier.size(width = 40.dp, height = 24.dp)
-            .clip(RoundedCornerShape(50)).background(track)
-            .border(1.dp, colors.outlineVariant, RoundedCornerShape(50))) {
-            Box(Modifier.align(Alignment.Center).offset(x = offset).size(17.dp)
-                .clip(CircleShape).background(thumb))
-        }
-    }
+    // Single material switch: the component owns its toggle semantics and
+    // uses the system role pairs, standard state layers and motion policy.
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        enabled = enabled,
+        modifier = modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .semantics { contentDescription = accessibilityLabel },
+    )
 }
 
 /** Host-owned search text and clear action with native text-field semantics. */
@@ -426,7 +418,7 @@ fun N2K02DashboardSearchField(
             focusedContainerColor = colors.surfaceContainerLow,
             unfocusedContainerColor = colors.surfaceContainerLow,
             disabledContainerColor = colors.surfaceContainerLow,
-            unfocusedBorderColor = colors.outlineVariant,
+            unfocusedBorderColor = colors.outline,
         ),
     )
 }
