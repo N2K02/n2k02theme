@@ -5,6 +5,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.WindowCompat
 import android.os.Build
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -33,6 +34,18 @@ import dev.n2k02.theme.*
 /** Synthetic, no permissions/network or real device state. Uses the published
  * artifact just like an independent consuming application, with R8 enabled. */
 class SmokeActivity : ComponentActivity() {
+    private var renderedLightBars: Boolean? = null
+    private fun syncBarAppearance(light: Boolean) {
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = light
+            isAppearanceLightNavigationBars = light
+        }
+    }
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) renderedLightBars?.let(::syncBarAppearance)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Draw the actual Compose scheme behind both system bars, including
@@ -57,12 +70,18 @@ class SmokeActivity : ComponentActivity() {
                 if (large) 1.5f else 1f)) {
                 N2K02Theme(darkTheme = dark, dynamicColor = system) {
                     N2K02DashboardTheme {
+                        val barBackground = MaterialTheme.colorScheme.background.toArgb()
                         val lightBars = MaterialTheme.colorScheme.background.luminance() > 0.5f
                         SideEffect {
-                            WindowInsetsControllerCompat(window,window.decorView).apply {
-                                isAppearanceLightStatusBars=lightBars
-                                isAppearanceLightNavigationBars=lightBars
-                            }
+                            // On API35+ three-button navigation may derive its
+                            // backdrop from the underlying window background.
+                            window.setBackgroundDrawable(ColorDrawable(barBackground))
+                            window.decorView.setBackgroundColor(barBackground)
+                            @Suppress("DEPRECATION")
+                            window.navigationBarColor = barBackground
+                            if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+                            renderedLightBars = lightBars
+                            syncBarAppearance(lightBars)
                         }
                         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                             if (settings) SettingsFixtureScaffold(large, system) else Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
