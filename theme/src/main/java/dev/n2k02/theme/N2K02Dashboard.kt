@@ -215,7 +215,8 @@ fun N2K02DashboardSectionHeader(
     trailingAction: (@Composable () -> Unit)? = null,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val stack = maxWidth < 300.dp || LocalDensity.current.fontScale >= 1.3f
+        val availableWidth = maxWidth
+        val stack = availableWidth < 300.dp || LocalDensity.current.fontScale >= 1.3f
         if (stack) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -230,7 +231,7 @@ fun N2K02DashboardSectionHeader(
                 verticalAlignment = Alignment.CenterVertically) {
                 DashboardHeaderText(title, subtitle, icon, tone, compact)
                 if (status != null || trailingAction != null) {
-                    Column(Modifier.widthIn(max = maxWidth * 0.42f),
+                    Column(Modifier.widthIn(max = availableWidth * 0.42f),
                         horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         trailingAction?.invoke()
                         if (status != null) N2K02DashboardStatusChip(status, statusTone, compact = compact)
