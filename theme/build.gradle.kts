@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.bundling.AbstractArchiveTask
+
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -72,4 +74,11 @@ val verifyComposeMaterial3RuntimeAbi = tasks.register("verifyComposeMaterial3Run
 }
 tasks.matching { it.name == "preBuild" || it.name == "check" }.configureEach {
     dependsOn(verifyComposeMaterial3RuntimeAbi)
+}
+
+
+// Immutable exact experimental Maven bytes must reproduce before publication.
+tasks.withType<AbstractArchiveTask>().configureEach {
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
 }

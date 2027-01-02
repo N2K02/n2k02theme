@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="n2k02_window_background">@android:color/system_background_light</color>
+    <color name="n2k02_window_on_background">@android:color/system_on_background_light</color>
+    <color name="n2k02_surface">@android:color/system_surface_light</color>
+    <color name="n2k02_on_surface">@android:color/system_on_surface_light</color>
+    <color name="n2k02_control_accent">@android:color/system_primary_light</color>
+    <color name="n2k02_control_on_accent">@android:color/system_on_primary_light</color>
+    <color name="n2k02_surface_container_low">@android:color/system_surface_container_low_light</color>
+    <color name="n2k02_surface_container">@android:color/system_surface_container_light</color>
+    <color name="n2k02_surface_container_high">@android:color/system_surface_container_high_light</color>
+    <color name="n2k02_on_surface_variant">@android:color/system_on_surface_variant_light</color>
+    <color name="n2k02_outline">@android:color/system_outline_light</color>
+    <color name="n2k02_outline_variant">@android:color/system_outline_variant_light</color>
+    <color name="n2k02_selected_container">@android:color/system_secondary_container_light</color>
+    <color name="n2k02_on_selected_container">@android:color/system_on_secondary_container_light</color>
+</resources>

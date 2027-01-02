@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.N2K02Smoke" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/n2k02_window_background</item>
+        <item name="android:colorAccent">@color/n2k02_control_accent</item>
+        <item name="android:statusBarColor">@color/n2k02_window_background</item>
+        <item name="android:navigationBarColor">@color/n2k02_surface</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>
